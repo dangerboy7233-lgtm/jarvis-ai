@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>JARVIS — All-Rounder AI</title>
+<style>
+:root{--cyan:#55eaff;--blue:#168dff;--bg:#050b16;--panel:#0b1728;--muted:#91aabe}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 18%,#12314c 0,#071323 38%,#030811 78%);color:#eafaff;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:17px;border-bottom:1px solid #55eaff35;letter-spacing:4px}header b{color:var(--cyan);font-size:21px;text-shadow:0 0 15px #55eaff80}header small{display:block;color:#8eabc1;font-size:10px;letter-spacing:2px;margin-top:4px}
+main{max-width:760px;margin:auto;padding:12px 14px 164px}.status{text-align:center;color:#a3c8d8;font-size:11px;letter-spacing:1.5px;margin:12px}
+.reactor{width:138px;height:138px;margin:16px auto 10px;border:1px solid #55eaff90;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#1b4864 0 26%,#071827 29% 52%,transparent 55%);box-shadow:0 0 28px #168dff55,inset 0 0 24px #55eaff30}
+.reactor:before,.reactor:after{content:"";position:absolute;inset:7px;border:2px solid transparent;border-top-color:var(--cyan);border-bottom-color:#168dff;border-radius:50%;animation:spin 7s linear infinite}.reactor:after{inset:17px;border-left-color:#55eaff;border-right-color:#168dff;animation-direction:reverse;animation-duration:5s}@keyframes spin{to{transform:rotate(360deg)}}
+.reactor span{font-size:37px;font-weight:200;letter-spacing:4px;text-shadow:0 0 18px var(--cyan)}.tag{text-align:center;color:#9bb4c9;font-size:12px}
+.modes{display:flex;justify-content:center;gap:8px;margin:14px 0;flex-wrap:wrap}.mode{font-size:11px;border:1px solid #55eaff55;border-radius:30px;padding:7px 12px;color:#a9d9e8;background:#0b1b2c}.mode.active{background:#075071;color:white;border-color:var(--cyan)}
+.chat{height:min(39vh,370px);overflow:auto;padding:8px 2px}.msg{max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;padding:11px 13px;margin:9px 0;border:1px solid #55eaff38;border-radius:13px;background:#0b1a2bdc;font-size:14px}.msg.user{margin-left:auto;background:#0c2340;border-color:#168dff70}.who{display:block;color:var(--cyan);font-size:10px;letter-spacing:1.4px;margin-bottom:5px}.user .who{color:#9cc6ff}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#050b1600,#050b16 18%)}.inner{max-width:760px;margin:auto;display:flex;gap:7px;padding:7px;border:1px solid #55eaff70;border-radius:15px;background:#0b1728}
+input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;font:inherit;padding:8px}button{border:1px solid #55eaff65;background:#0d2940;color:var(--cyan);border-radius:11px;min-width:42px;height:42px;font-weight:600}button.primary{background:linear-gradient(135deg,#0d8fc4,#1555a8);color:white;padding:0 13px;font-size:12px}
+.actions{max-width:760px;margin:8px auto 0;display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.actions button{height:32px;min-width:0;padding:0 10px;font-size:11px;background:#0a1829}
+.note{font-size:10px;color:#7894a8;text-align:center;line-height:1.4;max-width:650px;margin:9px auto}
+</style>
+</head>
+<body>
+<header><b>J.A.R.V.I.S.</b><small>ALL-ROUNDER PERSONAL ASSISTANT</small></header>
+<main>
+<div class="status" id="status">JARVIS AI · CONNECTING</div>
+<div class="reactor"><span>J</span></div><div class="tag">At your service, Boss.</div>
+<div class="modes"><button class="mode" id="offlineMode">OFFLINE</button><button class="mode active" id="onlineMode">ONLINE AI</button></div>
+<section class="chat" id="chat" aria-live="polite">
+<div class="msg"><span class="who">J.A.R.V.I.S.</span>Hello Boss! Main JARVIS AI hoon. Aap Hindi ya English mein baat kar sakte hain.</div>
+</section>
+<p class="note">Online AI uses your server-side Gemini API key. Key is never stored in this webpage. First use may take a moment.</p>
+</main>
+<div class="composer">
+<div class="inner"><button id="mic" title="Voice input">🎙</button><input id="prompt" placeholder="Boliye ya type kijiye, Boss…" autocomplete="off"><button class="primary" id="send">SEND</button></div>
+<div class="actions"><button id="speak">🔊 Voice ON</button><button id="clear">Clear chat</button><button id="testBackend">Test server</button></div>
+</div>
+<script>
+const chat=document.getElementById('chat'),input=document.getElementById('prompt'),statusEl=document.getElementById('status');
+let mode='online',voiceOn=true,history=[];
+function add(text,who='J.A.R.V.I.S.',user=false){const d=document.createElement('div');d.className='msg'+(user?' user':'');const w=document.createElement('span');w.className='who';w.textContent=who;const t=document.createElement('span');t.textContent=text;d.append(w,t);chat.append(d);chat.scrollTop=chat.scrollHeight}
+function say(t){if(!voiceOn||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=.94;u.pitch=.9;let vs=speechSynthesis.getVoices();u.voice=vs.find(v=>/hi-IN/i.test(v.lang))||vs.find(v=>/en-IN/i.test(v.lang))||null;speechSynthesis.speak(u)}
+function offlineAnswer(q){
+ const s=q.toLowerCase().trim();
+ if(/^(hi|hello|hey|namaste|नमस्ते)\b/.test(s))return 'Hello Boss! Main offline mode mein hoon. Kya kaam hai?';
+ if(s.includes('time')||s.includes('समय'))return 'Boss, abhi time hai '+new Date().toLocaleTimeString('en-IN')+'.';
+ if(s.includes('date')||s.includes('तारीख'))return 'Boss, aaj ki date hai '+new Date().toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+ if(s.startsWith('calculate ')||s.startsWith('calc ')){let expr=s.replace(/^calculate |^calc /,'').replace(/×/g,'*').replace(/÷/g,'/');if(/^[0-9+\-*/().%\s]+$/.test(expr)){try{return 'Boss, answer hai '+Function('"use strict";return ('+expr+')')()+'.'}catch(e){return 'Boss, calculation samajh nahi aayi.'}}}
+ if(s.includes('who are you')||s.includes('tum kaun'))return 'Main JARVIS hoon, Boss — aapka personal AI assistant.';
+ return 'Boss, general AI chat ke liye ONLINE AI mode on karein.';
+}
+async function send(){
+ let q=input.value.trim();if(!q)return;
+ add(q,'BOSS',true);input.value='';let answer;
+ if(mode==='online'){
+  try{
+   statusEl.textContent='ONLINE AI · THINKING';
+   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history})});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw Error(data.error||('HTTP '+r.status));
+   answer=data.reply||'Server se readable reply nahi mila.';
+   history.push({role:'user',content:q},{role:'model',content:answer});
+   history=history.slice(-20);
+  }catch(e){answer='Boss, AI server se connection nahi hua: '+e.message+' · Internet aur deployment/API key check karein.'}
+ }else answer=offlineAnswer(q);
+ add(answer);say(answer);statusEl.textContent=mode==='offline'?'LOCAL MODE READY · WAITING FOR BOSS':'ONLINE AI · READY';
+}
+document.getElementById('send').onclick=send;input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function setMode(m){mode=m;document.getElementById('offlineMode').classList.toggle('active',m==='offline');document.getElementById('onlineMode').classList.toggle('active',m==='online');statusEl.textContent=m==='offline'?'LOCAL MODE READY · WAITING FOR BOSS':'ONLINE AI · READY'}
+document.getElementById('offlineMode').onclick=()=>setMode('offline');document.getElementById('onlineMode').onclick=()=>setMode('online');
+document.getElementById('testBackend').onclick=async()=>{try{statusEl.textContent='CHECKING AI SERVER';const r=await fetch('/health');const d=await r.json();if(!r.ok)throw Error('Server error');statusEl.textContent=d.aiConfigured?'SERVER ONLINE · AI KEY CONFIGURED':'SERVER ONLINE · API KEY MISSING';add(d.aiConfigured?'Server connected hai, Boss. AI key configured hai.':'Server online hai, Boss. Hosting dashboard mein GEMINI_API_KEY set karein.');}catch(e){statusEl.textContent='SERVER CHECK FAILED';add('Boss, server check fail hua: '+e.message)}};
+document.getElementById('speak').onclick=e=>{voiceOn=!voiceOn;e.currentTarget.textContent=voiceOn?'🔊 Voice ON':'🔇 Voice OFF';if(!voiceOn&&speechSynthesis)speechSynthesis.cancel()};
+document.getElementById('clear').onclick=()=>{chat.replaceChildren();history=[];add('Chat cleared, Boss. Main ready hoon.')};
+document.getElementById('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Is browser mein voice recognition available nahi. Keyboard use karein.');return}const rec=new SR();rec.lang='hi-IN';rec.onstart=()=>statusEl.textContent='LISTENING · SPEAK NOW';rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};rec.onerror=()=>statusEl.textContent='MIC UNAVAILABLE';rec.onend=()=>{if(statusEl.textContent.startsWith('LISTENING'))statusEl.textContent=mode==='offline'?'LOCAL MODE READY':'ONLINE AI · READY'};rec.start()};
+fetch('/health').then(r=>r.json()).then(d=>{statusEl.textContent=d.aiConfigured?'ONLINE AI · READY':'SERVER ONLINE · API KEY NOT SET'}).catch(()=>{statusEl.textContent='SERVER NOT REACHABLE'});
+</script>
+</body>
+</html>
